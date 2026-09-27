@@ -1,0 +1,22 @@
+{
+  "name": "axlc-revamp-manager",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Finds, installs and updates axelcypher's private plugin revamps directly from their GitHub releases.",
+  "main": "main.js",
+  "scripts": {
+    "build": "tsc --noEmit && esbuild src/main.ts --bundle --format=cjs --platform=browser --target=es2020 --external:obsidian --external:electron --outfile=main.js",
+    "dev": "esbuild src/main.ts --bundle --format=cjs --platform=browser --target=es2020 --external:obsidian --external:electron --outfile=main.js --sourcemap=inline --watch"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.8",
+    "obsidian": "^1.13.1",
+    "typescript": "^5.8.3"
+  },
+  "author": "axelcypher",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/axelcypher/obsidian-revamp-manager.git"
+  }
+}

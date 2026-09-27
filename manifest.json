@@ -1,0 +1,10 @@
+{
+  "id": "axlc-revamp-manager",
+  "name": "Revamp Manager",
+  "version": "1.0.0",
+  "minAppVersion": "1.4.0",
+  "description": "Finds, installs and updates axelcypher's private plugin revamps directly from their GitHub releases.",
+  "author": "axelcypher",
+  "authorUrl": "https://github.com/axelcypher",
+  "isDesktopOnly": false
+}
