@@ -67,7 +67,7 @@ export class RevampManagerSettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 			.setName("Install new revamps automatically")
-			.setDesc("Off: new revamps are only announced and listed below.")
+			.setDesc("Off: new revamps are only announced and listed below. Revamps switched off below are never installed.")
 			.addToggle((t) =>
 				t.setValue(s.autoInstallNew).onChange(async (v) => {
 					s.autoInstallNew = v;
@@ -87,15 +87,23 @@ export class RevampManagerSettingTab extends PluginSettingTab {
 			);
 
 		const known = [...s.known].sort((a, b) => a.name.localeCompare(b.name));
+		if (known.length) {
+			containerEl.createEl("p", {
+				cls: "setting-item-description",
+				text: "The switch decides whether a revamp is installed. Switching it off removes the plugin (its settings stay) and keeps it from being installed again.",
+			});
+		}
 		for (const r of known) {
 			const status = this.plugin.status(r);
 			const installed = this.plugin.installedVersion(r.id);
-			const ignored = s.ignored.includes(r.id);
+			const isSelf = r.id === this.plugin.manifest.id;
+			const switchedOff = s.ignored.includes(r.id);
+			const undecided = !installed && !switchedOff;
 
 			const setting = new Setting(containerEl)
 				.setName(r.name)
 				.setDesc(
-					`${installed ? `Installed ${installed}` : ignored ? "Not installed (ignored)" : "Not installed"}` +
+					`${installed ? `Installed ${installed}` : switchedOff ? "Not installed (switched off)" : "Not installed (new)"}` +
 						` · latest ${r.version}` +
 						(r.description ? ` · ${r.description}` : ""),
 				);
@@ -111,25 +119,34 @@ export class RevampManagerSettingTab extends PluginSettingTab {
 							this.display();
 						}),
 				);
-			} else if (status === "new") {
-				setting
-					.addButton((b) =>
-						b.setButtonText(ignored ? "Unignore" : "Ignore").onClick(async () => {
-							await this.plugin.setIgnored(r.id, !ignored);
+			}
+
+			if (undecided) {
+				setting.addExtraButton((b) =>
+					b
+						.setIcon("bell-off")
+						.setTooltip("Keep off and stop announcing it")
+						.onClick(async () => {
+							await this.plugin.setInstalled(r, false);
 							this.display();
 						}),
-					)
-					.addButton((b) =>
-						b
-							.setButtonText("Install")
-							.setCta()
-							.onClick(async () => {
-								b.setDisabled(true);
-								await this.plugin.install(r, true);
-								this.display();
-							}),
-					);
+				);
 			}
+
+			setting.addToggle((t) => {
+				t.setValue(installed !== undefined).setTooltip(
+					isSelf ? "Revamp Manager can't remove itself" : installed ? "Installed, switch off to remove" : "Switch on to install",
+				);
+				if (isSelf) {
+					t.setDisabled(true);
+					return;
+				}
+				t.onChange(async (on) => {
+					t.setDisabled(true);
+					await this.plugin.setInstalled(r, on);
+					this.display();
+				});
+			});
 
 			setting.addExtraButton((b) =>
 				b

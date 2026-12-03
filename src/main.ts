@@ -1,6 +1,6 @@
 import { Notice, Plugin } from "obsidian";
 import { RemoteRevamp, compareVersions, discoverRevamps } from "./github";
-import { downloadRevamp, pluginsApi } from "./installer";
+import { downloadRevamp, pluginsApi, removeRevamp } from "./installer";
 import { RevampManagerSettingTab } from "./settings";
 
 export interface RevampManagerSettings {
@@ -10,6 +10,7 @@ export interface RevampManagerSettings {
 	checkIntervalHours: number;
 	autoUpdate: boolean;
 	autoInstallNew: boolean;
+	/** Revamps switched off in the settings: never installed automatically, not announced. */
 	ignored: string[];
 	lastCheck: number;
 	known: RemoteRevamp[];
@@ -162,10 +163,30 @@ export default class RevampManagerPlugin extends Plugin {
 		}
 	}
 
-	async setIgnored(id: string, ignored: boolean) {
-		const rest = this.settings.ignored.filter((i) => i !== id);
-		this.settings.ignored = ignored ? [...rest, id] : rest;
+	/**
+	 * Per-revamp switch. On: installs the revamp now and keeps it updated.
+	 * Off: removes it (its data.json stays) and keeps it from being installed again.
+	 * Returns false if installing or removing failed.
+	 */
+	async setInstalled(revamp: RemoteRevamp, on: boolean): Promise<boolean> {
+		if (revamp.id === this.manifest.id) return false;
+		const rest = this.settings.ignored.filter((i) => i !== revamp.id);
+		this.settings.ignored = on ? rest : [...rest, revamp.id];
 		await this.saveSettings();
+
+		const installed = this.installedVersion(revamp.id) !== undefined;
+		if (on && !installed) return this.install(revamp, true);
+		if (!on && installed) {
+			try {
+				await removeRevamp(this.app, revamp.id);
+				new Notice(`Removed ${revamp.name}`);
+			} catch (e) {
+				console.error(`[Revamp Manager] removing ${revamp.id} failed`, e);
+				new Notice(`Could not remove ${revamp.name}: ${(e as Error).message}`);
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private refreshSettingTab() {

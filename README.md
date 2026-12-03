@@ -34,8 +34,17 @@ reload Obsidian.
 | Update installed revamps automatically | on | Otherwise updates are only announced |
 | Install new revamps automatically | off | Otherwise new revamps are announced and listed |
 
-The settings tab lists all found revamps with installed and latest version, plus buttons to
-install, update, ignore or open them on GitHub.
+The settings tab lists all found revamps with installed and latest version. Each revamp has a
+switch that decides whether it is installed:
+
+- **On:** installs the revamp right away and keeps it updated.
+- **Off:** disables the plugin and removes its files (`main.js`, `manifest.json`, `styles.css`).
+  Its own settings (`data.json`) stay, so switching it on again restores them. A revamp switched
+  off is never installed automatically and no longer announced.
+
+New revamps that were not decided on yet show up as "Not installed (new)"; the bell button keeps
+them off without installing them. The manager's own switch is locked. Further buttons update a
+revamp or open it on GitHub.
 
 Commands:
 - **Check for revamp updates**
