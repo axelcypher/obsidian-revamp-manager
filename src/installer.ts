@@ -9,10 +9,36 @@ export interface PluginsApi {
 	enablePlugin(id: string): Promise<boolean>;
 	enablePluginAndSave(id: string): Promise<boolean>;
 	disablePlugin(id: string): Promise<void>;
+	disablePluginAndSave(id: string): Promise<void>;
 }
 
 export function pluginsApi(app: App): PluginsApi {
 	return (app as unknown as { plugins: PluginsApi }).plugins;
+}
+
+// Manifest first, so a half-finished removal is never picked up as an installed plugin.
+const RELEASE_FILES = ["manifest.json", "main.js", "styles.css"];
+
+/**
+ * Removes an installed revamp: disables it and deletes its release files. The plugin's
+ * own settings (data.json) are kept, so switching it on again restores them.
+ */
+export async function removeRevamp(app: App, id: string): Promise<void> {
+	const api = pluginsApi(app);
+	if (api.enabledPlugins.has(id)) await api.disablePluginAndSave(id);
+
+	const adapter = app.vault.adapter;
+	const dir = normalizePath(`${app.vault.configDir}/plugins/${id}`);
+	if (await adapter.exists(dir)) {
+		for (const file of RELEASE_FILES) {
+			if (await adapter.exists(`${dir}/${file}`)) await adapter.remove(`${dir}/${file}`);
+		}
+		const rest = await adapter.list(dir);
+		if (!rest.files.length && !rest.folders.length) await adapter.rmdir(dir, false);
+	}
+
+	await api.loadManifests();
+	delete api.manifests[id];
 }
 
 /** Downloads main.js, manifest.json and styles.css of the latest release into the plugin folder. */
