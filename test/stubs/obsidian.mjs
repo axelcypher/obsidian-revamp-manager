@@ -22,6 +22,10 @@ export async function requestUrl({ url, throw: throws = true }) {
 	};
 }
 
+/** The Obsidian that is running. */
+export const apiVersion = "1.10.0";
+export const requireApiVersion = (version) => apiVersion.localeCompare(version, "en", { numeric: true }) >= 0;
+
 export const normalizePath = (path) => path.replace(/[\\/]+/g, "/").replace(/^\/|\/$/g, "") || "/";
 
 /** What the plugin told the user, oldest first. */
